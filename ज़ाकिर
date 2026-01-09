@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ultimate Spy Engine</title>
+    <style>
+        body { font-family: sans-serif; background: #000; color: #fff; margin: 0; overflow: hidden; height: 100vh; width: 100vw; }
+        #setup-ui { padding: 25px; max-width: 400px; margin: auto; text-align: center; display: flex; flex-direction: column; justify-content: center; height: 100vh; }
+        h2 { color: #00ff88; }
+        select, input { width: 100%; padding: 15px; margin: 10px 0; border-radius: 10px; background: #222; color: #fff; border: 1px solid #444; }
+        .btn { width: 100%; padding: 20px; border: none; border-radius: 12px; font-weight: bold; font-size: 18px; cursor: pointer; }
+        .start-btn { background: #00ff88; color: #000; }
+        #black-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 999999; display: none; }
+        #menu { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #1a1a1a; padding: 25px; border-radius: 20px; z-index: 1000000; display: none; width: 85%; border: 1px solid #333; text-align: center; }
+        .m-btn { width: 100%; padding: 15px; margin: 8px 0; border: none; border-radius: 10px; font-weight: bold; color: #fff; }
+        #preview { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="setup-ui">
+    <h2>Spy Engine Pro</h2>
+    <label>कैमरा चुनें:</label>
+    <select id="c"><option value="environment">Back</option><option value="user">Front</option></select>
+    <label>क्वालिटी:</label>
+    <select id="q"><option value="320">240p</option><option value="640">480p</option><option value="1280">720p</option></select>
+    <button class="btn start-btn" onclick="init()">START RECORDING</button>
+</div>
+
+<div id="black-overlay" onclick="tk()"></div>
+<div id="menu">
+    <h3 style="color:#00ff88;">Settings</h3>
+    <button class="m-btn" style="background:#3498db;" onclick="rs()">Resume</button>
+    <button class="m-btn" style="background:#2ecc71;" onclick="sv()">Save & Gallery</button>
+    <button class="m-btn" style="background:#e74c3c;" onclick="location.reload()">Discard</button>
+</div>
+
+<video id="preview" autoplay muted playsinline></video>
+
+<script>
+let r, ch = [], t = 0, lt = 0, wl;
+async function init() {
+    try {
+        const s = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: document.getElementById('c').value, width: parseInt(document.getElementById('q').value) },
+            audio: true
+        });
+        document.getElementById('preview').srcObject = s;
+        r = new MediaRecorder(s);
+        r.ondataavailable = e => { if (e.data.size > 0) ch.push(e.data); };
+        r.start(1000);
+        if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+        document.getElementById('black-overlay').style.display = 'block';
+        document.getElementById('setup-ui').style.display = 'none';
+        if ('wakeLock' in navigator) wl = await navigator.wakeLock.request('screen');
+    } catch (e) { alert("Error: पर्मिशन नहीं मिली। Chrome सेटिंग में कैमरा Allow करें।"); }
+}
+function tk() {
+    let n = Date.now();
+    if (n - lt < 400) t++; else t = 1;
+    lt = n;
+    if (t >= 10) { r.pause(); document.getElementById('menu').style.display = 'block'; document.getElementById('black-overlay').style.display = 'none'; t = 0; }
+}
+function rs() { r.resume(); document.getElementById('menu').style.display = 'none'; document.getElementById('black-overlay').style.display = 'block'; }
+function sv() {
+    r.onstop = () => {
+        let b = new Blob(ch, { type: 'video/mp4' });
+        let u = URL.createObjectURL(b);
+        let a = document.createElement('a');
+        a.href = u; a.download = `Spy_${Date.now()}.mp4`; a.click();
+        location.reload();
+    };
+    r.stop(); r.stream.getTracks().forEach(track => track.stop());
+}
+</script>
+</body>
+</html>
